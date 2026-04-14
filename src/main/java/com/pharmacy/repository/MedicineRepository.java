@@ -1,4 +1,4 @@
 package com.pharmacy.repository;
 
-public interface MedicineRepository {
+public class MedicineRepository {
 }

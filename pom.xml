@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>core</groupId>
-    <artifactId>pharmacy_management_pro</artifactId>
+    <artifactId>pharmacy_server</artifactId>
     <version>1.0-SNAPSHOT</version>
     <name>pharmacy_management_pro</name>
 
@@ -69,6 +69,18 @@
             <groupId>org.mindrot</groupId>
             <artifactId>jbcrypt</artifactId>
             <version>0.4</version>
+        </dependency>
+
+        <dependency>
+            <groupId>jakarta.mail</groupId>
+            <artifactId>jakarta.mail-api</artifactId>
+            <version>2.1.3</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.eclipse.angus</groupId>
+            <artifactId>angus-mail</artifactId>
+            <version>2.0.3</version>
         </dependency>
 
     </dependencies>

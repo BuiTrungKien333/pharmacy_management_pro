@@ -18,7 +18,7 @@ import java.util.Set;
 @Table(name = "tbl_employee")
 public class Employee extends BaseEntity {
 
-    @Column(name = "employee_code", length = 50, unique = true)
+    @Column(name = "employee_code", length = 20, unique = true)
     private String employeeCode;
 
     @Column(name = "full_name", columnDefinition = "VARCHAR(255)")

@@ -18,7 +18,7 @@ public abstract class BaseEntity {
     @Column(name = "id")
     private Long id;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at", updatable = false, nullable = false, columnDefinition = "timestamp default now()")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")

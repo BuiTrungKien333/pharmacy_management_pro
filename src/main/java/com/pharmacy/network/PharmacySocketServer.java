@@ -4,8 +4,10 @@ import com.pharmacy.config.AppConfig;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.Map;
 import java.util.concurrent.*;
 
 @Slf4j
@@ -14,20 +16,24 @@ public class PharmacySocketServer {
     private final int port;
     private final ExecutorService executor;
     private final Semaphore sessionPermits;
+    private final int maxConcurrentSessions;
     private ServerSocket serverSocket;
     private volatile boolean isRunning = false;
+    private final Map<String, Object> serviceRegistry;
 
-    public PharmacySocketServer(int port, int maxThreads) {
+    public PharmacySocketServer(int port, int maxThreads, Map<String, Object> serviceRegistry) {
         this.port = port;
+        this.serviceRegistry = serviceRegistry;
+
         boolean useVirtualThreads = AppConfig.getBoolean("server.use_virtual_threads", true);
-        int maxConcurrentSessions = AppConfig.getInt("server.max_concurrent_sessions", 500);
+        this.maxConcurrentSessions = AppConfig.getInt("server.max_concurrent_sessions", 500);
         int queueSize = AppConfig.getInt("server.threadpool.queue_size", 1000);
 
-        this.sessionPermits = new Semaphore(maxConcurrentSessions);
+        this.sessionPermits = new Semaphore(this.maxConcurrentSessions);
 
         if (useVirtualThreads) {
             this.executor = Executors.newVirtualThreadPerTaskExecutor();
-            log.info("Using virtual threads for client sessions (maxConcurrentSessions={}).", maxConcurrentSessions);
+            log.info("Using virtual threads for client sessions (maxConcurrentSessions={}).", this.maxConcurrentSessions);
         } else {
             this.executor = new ThreadPoolExecutor(
                     maxThreads,
@@ -38,13 +44,15 @@ public class PharmacySocketServer {
                     new ThreadPoolExecutor.AbortPolicy()
             );
             log.info("Using bounded fixed thread pool for client sessions (threads={}, queueSize={}, maxConcurrentSessions={}).",
-                    maxThreads, queueSize, maxConcurrentSessions);
+                    maxThreads, queueSize, this.maxConcurrentSessions);
         }
     }
 
     public void start() {
         try {
             serverSocket = new ServerSocket(port);
+            serverSocket.setReuseAddress(true);
+            serverSocket.bind(new java.net.InetSocketAddress(port), 100);
             isRunning = true;
             log.info("event=socket_server_started port={}", port);
 
@@ -63,15 +71,19 @@ public class PharmacySocketServer {
                 log.info("event=client_connection_accepted clientIp={} clientPort={} activeSessions={}.",
                         clientIp, clientPort, getActiveSessions());
 
-                executor.submit(() -> {
-                    try {
-                        new ClientHandler(clientSocket).run();
-                    } finally {
-                        sessionPermits.release();
-                        log.info("event=client_session_ended clientIp={} clientPort={} activeSessions={}.",
-                                clientIp, clientPort, getActiveSessions());
-                    }
-                });
+                try {
+                    executor.submit(() -> {
+                        try {
+                            new ClientHandler(clientSocket, serviceRegistry).run();
+                        } finally {
+                            sessionPermits.release();
+                        }
+                    });
+                } catch (RejectedExecutionException e) {
+                    sessionPermits.release();
+                    log.error("Server overloaded, rejected connection from {}", clientIp);
+                    sendServerBusyAndClose(clientSocket);
+                }
             }
         } catch (IOException e) {
             if (isRunning) {
@@ -118,8 +130,13 @@ public class PharmacySocketServer {
 
     private void sendServerBusyAndClose(Socket socket) {
         try {
-            String json = "{\"status\":503,\"message\":\"Server is busy. Please retry later.\",\"data\":null}";
-            SocketFrameProtocol.writeFrameUtf8(socket.getOutputStream(), json);
+            ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
+
+            RpcResponse busyResponse = new RpcResponse();
+            busyResponse.setException(new RuntimeException("Server is busy (HTTP 503). Please retry later."));
+
+            out.writeObject(busyResponse);
+            out.flush();
         } catch (Exception ignored) {
             // best-effort
         } finally {
@@ -131,6 +148,6 @@ public class PharmacySocketServer {
     }
 
     private int getActiveSessions() {
-        return Math.max(0, AppConfig.getInt("server.max_concurrent_sessions", 500) - sessionPermits.availablePermits());
+        return Math.max(0, this.maxConcurrentSessions - sessionPermits.availablePermits());
     }
 }
