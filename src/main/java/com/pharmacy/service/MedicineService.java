@@ -1,4 +1,4 @@
 package com.pharmacy.service;
 
-public class MedicineService {
+public interface MedicineService {
 }

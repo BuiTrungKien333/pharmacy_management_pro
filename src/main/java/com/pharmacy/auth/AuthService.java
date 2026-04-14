@@ -45,8 +45,10 @@ public class AuthService {
 
             Set<String> permissions = authorizationRepository.findPermissionKeysForUser(em, userName);
             Session session = sessionStore.createSession(userName, permissions);
+
             log.info("event=auth_success userName={} permissionCount={} expiresAtMs={}",
                     userName, permissions.size(), session.expiresAtMs());
+
             return session;
         });
     }
