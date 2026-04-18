@@ -13,7 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Slf4j
-public class App {
+public class ServerApp {
 
     public static void main(String[] args) {
         log.info("Starting Pharmacy Management Server.");
@@ -43,5 +43,4 @@ public class App {
 
         server.start();
     }
-
 }

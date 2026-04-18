@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.io.ObjectOutputStream;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.Map;
@@ -50,9 +51,9 @@ public class PharmacySocketServer {
 
     public void start() {
         try {
-            serverSocket = new ServerSocket(port);
+            serverSocket = new ServerSocket();
             serverSocket.setReuseAddress(true);
-            serverSocket.bind(new java.net.InetSocketAddress(port), 100);
+            serverSocket.bind(new InetSocketAddress(port), 100);
             isRunning = true;
             log.info("event=socket_server_started port={}", port);
 
@@ -89,7 +90,7 @@ public class PharmacySocketServer {
             if (isRunning) {
                 log.error("Network error while running the socket server.", e);
             } else {
-                log.info("Socket server stopped.");
+                log.error("Failed to start socket server on port {}.", port, e);
             }
         }
     }

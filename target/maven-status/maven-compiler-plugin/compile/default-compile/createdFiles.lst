@@ -2,7 +2,6 @@ com\pharmacy\config\PasswordHasher.class
 com\pharmacy\config\SecurityContextHolder.class
 com\pharmacy\network\PharmacySocketServer.class
 com\pharmacy\entity\Medicine.class
-com\pharmacy\app\App.class
 com\pharmacy\entity\enums\MedicineType.class
 com\pharmacy\util\EmailUtil$1.class
 com\pharmacy\network\RpcRequest.class
